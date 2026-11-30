@@ -15,8 +15,8 @@ target/
 .settings/
 
 # Security: never commit private RSA keys!
-auth-service/keys/*.pem
-keys/*.pem
+auth-service/keys/
+keys/
 *.pem
 
 # Local docs & screenshots (not tracked)
