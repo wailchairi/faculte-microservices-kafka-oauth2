@@ -1,0 +1,29 @@
+# Build outputs
+target/
+**/target/
+*.class
+*.jar
+*.war
+*.log
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Security: never commit private RSA keys!
+auth-service/keys/*.pem
+keys/*.pem
+*.pem
+
+# Local docs & screenshots (not tracked)
+COMPTE_RENDU_TP3.md
+PRESENTATION_PROJET.html
+screenshots/
+
+# OS files
+.DS_Store
+Thumbs.db

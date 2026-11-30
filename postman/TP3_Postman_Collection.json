@@ -1,0 +1,242 @@
+{
+  "info": {
+    "name": "TP3 - Matrice de Tests T01-T16 (Microservices, Kafka & OAuth2/JWT)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "admin_access", "value": "" },
+    { "key": "admin_refresh", "value": "" },
+    { "key": "user_access", "value": "" },
+    { "key": "filiere_id", "value": "1" },
+    { "key": "etudiant_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "T01 - POST /api/auth/login (admin valide -> 200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json.accessToken) pm.collectionVariables.set('admin_access', json.accessToken);",
+              "if (json.refreshToken) pm.collectionVariables.set('admin_refresh', json.refreshToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}" },
+        "url": "http://localhost:9000/api/auth/login"
+      }
+    },
+    {
+      "name": "T01b - POST /api/auth/login (user valide -> 200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var json = pm.response.json();",
+              "if (json.accessToken) pm.collectionVariables.set('user_access', json.accessToken);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"user\",\n  \"password\": \"user123\"\n}" },
+        "url": "http://localhost:9000/api/auth/login"
+      }
+    },
+    {
+      "name": "JWKS - GET /.well-known/jwks.json (200)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:9000/.well-known/jwks.json"
+      }
+    },
+    {
+      "name": "T02 - POST /api/auth/login (mauvais secret -> 401)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"mauvais_mdp\"\n}" },
+        "url": "http://localhost:9000/api/auth/login"
+      }
+    },
+    {
+      "name": "T07 - POST /api/filieres (ADMIN -> 201 + CREATED Kafka)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  var json = pm.response.json();",
+              "  if (json.id) pm.collectionVariables.set('filiere_id', json.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"DCC\",\n  \"libelle\": \"DevOps et Cloud Computing\"\n}" },
+        "url": "http://localhost:8081/api/filieres"
+      }
+    },
+    {
+      "name": "T08 - POST /api/filieres (code existant -> 409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"DCC\",\n  \"libelle\": \"Doublon\"\n}" },
+        "url": "http://localhost:8081/api/filieres"
+      }
+    },
+    {
+      "name": "T03 - GET /api/filieres/{id} sans Authorization (401)",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:8081/api/filieres/{{filiere_id}}"
+      }
+    },
+    {
+      "name": "T04 - GET /api/filieres/{id} avec USER (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": "http://localhost:8081/api/filieres/{{filiere_id}}"
+      }
+    },
+    {
+      "name": "T05 - GET /api/filieres (liste) avec USER (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": "http://localhost:8081/api/filieres"
+      }
+    },
+    {
+      "name": "T06 - POST /api/filieres avec USER (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{user_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"TEST\",\n  \"libelle\": \"Interdit pour USER\"\n}" },
+        "url": "http://localhost:8081/api/filieres"
+      }
+    },
+    {
+      "name": "E1.3 - POST /api/etudiants (ADMIN -> 201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "if (pm.response.code === 201) {",
+              "  var json = pm.response.json();",
+              "  if (json.id) pm.collectionVariables.set('etudiant_id', json.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"nom\": \"EL AMRANI\",\n  \"prenom\": \"Ali\",\n  \"cne\": \"P123456789\",\n  \"filiereId\": {{filiere_id}}\n}" },
+        "url": "http://localhost:8082/api/etudiants"
+      }
+    },
+    {
+      "name": "T09 - GET /api/etudiants/{id} avec USER (200 + filiere imbriquee)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": "http://localhost:8082/api/etudiants/{{etudiant_id}}"
+      }
+    },
+    {
+      "name": "T10 - PUT /api/filieres/{id} (ADMIN -> 200 + UPDATED Kafka)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"code\": \"DCC\",\n  \"libelle\": \"Cloud & DevOps\"\n}" },
+        "url": "http://localhost:8081/api/filieres/{{filiere_id}}"
+      }
+    },
+    {
+      "name": "T11 - DELETE /api/filieres/{id} (ADMIN -> 204 + active=false)",
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_access}}" }],
+        "url": "http://localhost:8081/api/filieres/{{filiere_id}}"
+      }
+    },
+    {
+      "name": "T12 - POST /api/etudiants sur filiere inactive (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{admin_access}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"nom\": \"BENALI\",\n  \"prenom\": \"Sara\",\n  \"cne\": \"P999888777\",\n  \"filiereId\": {{filiere_id}}\n}" },
+        "url": "http://localhost:8082/api/etudiants"
+      }
+    },
+    {
+      "name": "T13 - GET /api/etudiants/9999 inexistant (404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{user_access}}" }],
+        "url": "http://localhost:8082/api/etudiants/9999"
+      }
+    },
+    {
+      "name": "T14 - API metier avec refreshToken (401 type interdit)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_refresh}}" }],
+        "url": "http://localhost:8081/api/filieres"
+      }
+    },
+    {
+      "name": "T15 - POST /api/auth/refresh valide (200 nouvelles paires)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{admin_refresh}}\"\n}" },
+        "url": "http://localhost:9000/api/auth/refresh"
+      }
+    },
+    {
+      "name": "T16 - API metier avec accessToken altere (401 signature invalide)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{admin_access}}tampered" }],
+        "url": "http://localhost:8081/api/filieres"
+      }
+    }
+  ]
+}
